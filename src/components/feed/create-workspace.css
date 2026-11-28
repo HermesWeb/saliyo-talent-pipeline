@@ -1,0 +1,41 @@
+.create-workspace-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  font-size: 12px;
+  color: #dffea0;
+  background: rgba(184, 245, 47, 0.1);
+  border: 1px solid rgba(184, 245, 47, 0.28);
+}
+
+.create-workspace-alert-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.create-recent-block {
+  margin-top: 22px;
+  display: grid;
+  gap: 12px;
+}
+
+.create-section-label {
+  margin: 0;
+  color: #918cae;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+
+.create-shortcuts {
+  margin-top: 24px;
+  display: grid;
+  gap: 12px;
+}
