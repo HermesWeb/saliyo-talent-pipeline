@@ -248,7 +248,11 @@ export function ConnectionsWorkspace({
     return (
       <article className="member-card" key={member.id}>
         <div className="member-card-top">
-          <div className="member-identity">
+          <Link
+            href={`/profile/${member.id}`}
+            className="member-identity"
+            style={{ color: "inherit", textDecoration: "none" }}
+          >
             <span className="avatar violet">
               {member.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -267,7 +271,7 @@ export function ConnectionsWorkspace({
                 {member.username ? `@${member.username}` : "SALIYO member"}
               </small>
             </div>
-          </div>
+          </Link>
         </div>
 
         {member.bio ? <p className="member-bio">{member.bio}</p> : null}

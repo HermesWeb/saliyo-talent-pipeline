@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import {
   AlertCircle,
@@ -15,9 +16,10 @@ import {
   ThumbsUp,
   Trash2,
 } from "lucide-react";
+import { VerifiedBadge } from "@/components/profile/verified-badge";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
-import { getInitials } from "@/lib/profile";
+import { getInitials, isProfileVerified } from "@/lib/profile";
 import {
   REACTION_OPTIONS,
   extractHashtags,
@@ -72,6 +74,7 @@ export function PostCard({
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
 
   const isAuthor = Boolean(user && user.id === post.author_id);
+  const authorHref = isAuthor ? "/profile" : `/profile/${post.author_id}`;
   const hashtags = extractHashtags(post.content);
   const authorInitials = getInitials(post.author.display_name);
 
@@ -114,8 +117,6 @@ export function PostCard({
     try {
       const supabase = createClient();
 
-      // post_reactions has INSERT and DELETE RLS policies (no UPDATE),
-      // so switching reaction deletes the existing row before inserting the new one.
       if (previousPost.myReaction) {
         const { error: deleteError } = await supabase
           .from("post_reactions")
@@ -193,7 +194,7 @@ export function PostCard({
       const { data, error } = await supabase
         .from("comments")
         .select(
-          "id, post_id, author_id, content, created_at, author:profiles!comments_author_id_fkey(id, username, display_name, avatar_url)",
+          "id, post_id, author_id, content, created_at, author:profiles!comments_author_id_fkey(id, username, display_name, avatar_url, is_verified, verified_until)",
         )
         .eq("post_id", post.id)
         .order("created_at", { ascending: true });
@@ -256,6 +257,8 @@ export function PostCard({
           username: profile?.username ?? null,
           display_name: displayName,
           avatar_url: profile?.avatar_url ?? null,
+          is_verified: profile?.is_verified ?? false,
+          verified_until: profile?.verified_until ?? null,
         },
       };
 
@@ -322,28 +325,58 @@ export function PostCard({
   return (
     <article className="live-post-card" id={`post-${post.id}`}>
       <div className="post-top">
-        <span className="avatar violet">
-          {post.author.avatar_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={post.author.avatar_url}
-              alt={post.author.display_name}
-              className="avatar-img"
-            />
-          ) : (
-            authorInitials
-          )}
-        </span>
+        <Link
+          href={authorHref}
+          aria-label={`View ${post.author.display_name}'s profile`}
+          style={{ display: "inline-flex", flexShrink: 0 }}
+        >
+          <span className="avatar violet">
+            {post.author.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={post.author.avatar_url}
+                alt={post.author.display_name}
+                className="avatar-img"
+              />
+            ) : (
+              authorInitials
+            )}
+          </span>
+        </Link>
 
         <div className="post-author">
           <strong>
-            {post.author.display_name}
+            <Link
+              href={authorHref}
+              style={{
+                color: "inherit",
+                textDecoration: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+              }}
+            >
+              <span>{post.author.display_name}</span>
+              {isProfileVerified(post.author) ? (
+                <VerifiedBadge size={14} />
+              ) : null}
+            </Link>
             {post.visibility === "community" ? (
               <span className="post-visibility-pill">Community</span>
             ) : null}
           </strong>
           <small>
-            {post.author.username ? `@${post.author.username} · ` : ""}
+            {post.author.username ? (
+              <>
+                <Link
+                  href={authorHref}
+                  style={{ color: "inherit", textDecoration: "none" }}
+                >
+                  @{post.author.username}
+                </Link>
+                {" · "}
+              </>
+            ) : null}
             {formatRelativeTime(post.created_at)}
           </small>
         </div>
@@ -434,7 +467,11 @@ export function PostCard({
       ) : null}
 
       {showReactionPicker ? (
-        <div className="reaction-picker-bar" role="group" aria-label="Choose a reaction">
+        <div
+          className="reaction-picker-bar"
+          role="group"
+          aria-label="Choose a reaction"
+        >
           {REACTION_OPTIONS.map((option) => (
             <button
               key={option.type}
@@ -537,25 +574,49 @@ export function PostCard({
                 const canDeleteComment = Boolean(
                   user && user.id === comment.author_id,
                 );
+                const commentHref = canDeleteComment
+                  ? "/profile"
+                  : `/profile/${comment.author_id}`;
+
                 return (
                   <div className="comment-item" key={comment.id}>
-                    <span className="avatar violet">
-                      {comment.author.avatar_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={comment.author.avatar_url}
-                          alt={comment.author.display_name}
-                          className="avatar-img"
-                        />
-                      ) : (
-                        getInitials(comment.author.display_name)
-                      )}
-                    </span>
+                    <Link
+                      href={commentHref}
+                      aria-label={`View ${comment.author.display_name}'s profile`}
+                      style={{ display: "inline-flex", flexShrink: 0 }}
+                    >
+                      <span className="avatar violet">
+                        {comment.author.avatar_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={comment.author.avatar_url}
+                            alt={comment.author.display_name}
+                            className="avatar-img"
+                          />
+                        ) : (
+                          getInitials(comment.author.display_name)
+                        )}
+                      </span>
+                    </Link>
 
                     <div className="comment-body">
                       <div className="comment-meta">
                         <div>
-                          <strong>{comment.author.display_name}</strong>
+                          <Link
+                            href={commentHref}
+                            style={{
+                              color: "inherit",
+                              textDecoration: "none",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <strong>{comment.author.display_name}</strong>
+                            {isProfileVerified(comment.author) ? (
+                              <VerifiedBadge size={12} />
+                            ) : null}
+                          </Link>
                           <small>
                             {comment.author.username
                               ? `@${comment.author.username} · `

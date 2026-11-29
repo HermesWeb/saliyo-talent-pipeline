@@ -22,7 +22,7 @@ export default async function Home() {
       supabase
         .from("posts")
         .select(
-          "id, author_id, community_id, content, image_url, visibility, created_at, updated_at, author:profiles!posts_author_id_fkey(id, username, display_name, avatar_url), post_reactions(user_id, reaction), comments(id)",
+          "id, author_id, community_id, content, image_url, visibility, created_at, updated_at, author:profiles!posts_author_id_fkey(id, username, display_name, avatar_url, is_verified, verified_until), post_reactions(user_id, reaction), comments(id)",
         )
         .order("created_at", { ascending: false })
         .limit(30),

@@ -36,7 +36,9 @@ export default async function RootLayout({
 
       const { data: profileData } = await supabase
         .from("profiles")
-        .select("id, username, display_name, bio, avatar_url, skills")
+        .select(
+          "id, username, display_name, bio, avatar_url, skills, is_verified, verified_until",
+        )
         .eq("id", user.id)
         .maybeSingle();
 

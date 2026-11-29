@@ -1,25 +1,34 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import {
   AlertCircle,
   ArrowRight,
+  Camera,
   CheckCircle2,
   Loader2,
   Plus,
   Save,
+  Trash2,
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import {
+  AVATAR_BUCKET,
   MAX_BIO_LENGTH,
   MAX_SKILLS,
   SUGGESTED_SKILLS,
   getInitials,
-  isValidAvatarUrl,
   normalizeUsername,
+  validateAvatarFile,
   validateUsername,
   type ProfileRecord,
 } from "@/lib/profile";
@@ -33,6 +42,22 @@ type ProfileEditorFormProps = {
 };
 
 type UsernameStatus = "idle" | "checking" | "available" | "taken";
+
+const MIME_TO_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+function extractAvatarStoragePath(publicUrl: string | null | undefined): string | null {
+  if (!publicUrl) return null;
+  const marker = `/storage/v1/object/public/${AVATAR_BUCKET}/`;
+  const idx = publicUrl.indexOf(marker);
+  if (idx === -1) return null;
+  const rawPath = publicUrl.slice(idx + marker.length).split("?")[0];
+  return rawPath ? decodeURIComponent(rawPath) : null;
+}
 
 export function ProfileEditorForm({
   initialProfile,
@@ -49,6 +74,9 @@ export function ProfileEditorForm({
   const [username, setUsername] = useState(initialProfile.username ?? "");
   const [bio, setBio] = useState(initialProfile.bio ?? "");
   const [avatarUrl, setAvatarUrl] = useState(initialProfile.avatar_url ?? "");
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
+  const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
+
   const [skills, setSkills] = useState<string[]>(initialProfile.skills ?? []);
   const [skillDraft, setSkillDraft] = useState("");
 
@@ -59,6 +87,7 @@ export function ProfileEditorForm({
 
   const checkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const checkRequestIdRef = useRef(0);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -67,6 +96,46 @@ export function ProfileEditorForm({
       }
     };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+      }
+    };
+  }, [previewObjectUrl]);
+
+  function handleAvatarFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const validationError = validateAvatarFile(file);
+    if (validationError) {
+      setErrorMessage(validationError);
+      event.target.value = "";
+      return;
+    }
+
+    setErrorMessage(null);
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+    }
+
+    setPendingAvatarFile(file);
+    setPreviewObjectUrl(URL.createObjectURL(file));
+  }
+
+  function handleRemoveAvatar() {
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+    }
+    setPendingAvatarFile(null);
+    setPreviewObjectUrl(null);
+    setAvatarUrl("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
 
   function handleUsernameChange(rawValue: string) {
     const cleaned = normalizeUsername(rawValue);
@@ -164,7 +233,6 @@ export function ProfileEditorForm({
     const trimmedName = displayName.trim();
     const cleanedUsername = normalizeUsername(username);
     const trimmedBio = bio.trim();
-    const trimmedAvatar = avatarUrl.trim();
 
     if (trimmedName.length < 2) {
       setErrorMessage("Display name must be at least 2 characters.");
@@ -187,23 +255,44 @@ export function ProfileEditorForm({
       return;
     }
 
-    if (!isValidAvatarUrl(trimmedAvatar)) {
-      setErrorMessage(
-        "Profile photo URL must start with https:// or http:// (or leave it empty).",
-      );
-      return;
-    }
-
     setIsSaving(true);
 
     try {
       const supabase = createClient();
+      let finalAvatarUrl: string | null = avatarUrl.trim() || null;
+      const previousStoragePath = extractAvatarStoragePath(
+        initialProfile.avatar_url,
+      );
+
+      if (pendingAvatarFile) {
+        const ext = MIME_TO_EXT[pendingAvatarFile.type] ?? "jpg";
+        const filePath = `${initialProfile.id}/avatar-${Date.now()}.${ext}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from(AVATAR_BUCKET)
+          .upload(filePath, pendingAvatarFile, {
+            cacheControl: "3600",
+            contentType: pendingAvatarFile.type,
+            upsert: true,
+          });
+
+        if (uploadError) {
+          setErrorMessage(`Photo upload failed: ${uploadError.message}`);
+          return;
+        }
+
+        const { data: urlData } = supabase.storage
+          .from(AVATAR_BUCKET)
+          .getPublicUrl(filePath);
+
+        finalAvatarUrl = urlData.publicUrl;
+      }
 
       const updatePayload = {
         display_name: trimmedName,
         username: cleanedUsername,
         bio: trimmedBio,
-        avatar_url: trimmedAvatar || null,
+        avatar_url: finalAvatarUrl,
         skills,
         updated_at: new Date().toISOString(),
       };
@@ -213,7 +302,7 @@ export function ProfileEditorForm({
         .update(updatePayload)
         .eq("id", initialProfile.id)
         .select(
-          "id, username, display_name, bio, avatar_url, skills, created_at, updated_at",
+          "id, username, display_name, bio, avatar_url, skills, is_verified, verified_at, verified_until, subscription_status, created_at, updated_at",
         )
         .single();
 
@@ -228,6 +317,16 @@ export function ProfileEditorForm({
           setErrorMessage(error.message);
         }
         return;
+      }
+
+      if (
+        previousStoragePath &&
+        finalAvatarUrl !== initialProfile.avatar_url
+      ) {
+        await supabase.storage
+          .from(AVATAR_BUCKET)
+          .remove([previousStoragePath])
+          .catch(() => null);
       }
 
       const savedProfile = data as ProfileRecord;
@@ -248,7 +347,7 @@ export function ProfileEditorForm({
     }
   }
 
-  const previewAvatar = isValidAvatarUrl(avatarUrl) ? avatarUrl.trim() : "";
+  const displayedAvatar = previewObjectUrl || avatarUrl.trim();
   const previewInitials = getInitials(displayName || initialProfile.display_name);
 
   return (
@@ -262,10 +361,10 @@ export function ProfileEditorForm({
 
       <div className="profile-avatar-row">
         <span className="avatar violet profile-avatar-lg">
-          {previewAvatar ? (
+          {displayedAvatar ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={previewAvatar}
+              src={displayedAvatar}
               alt={displayName || "Profile preview"}
               className="avatar-img"
             />
@@ -274,19 +373,41 @@ export function ProfileEditorForm({
           )}
         </span>
         <div className="profile-avatar-fields">
-          <label htmlFor="profile-avatar-url">Profile photo URL (optional)</label>
+          <label htmlFor="profile-avatar-file">Profile photo</label>
           <input
-            id="profile-avatar-url"
-            type="url"
-            className="profile-input"
-            placeholder="https://example.com/your-photo.jpg"
-            value={avatarUrl}
-            onChange={(event) => setAvatarUrl(event.target.value)}
+            ref={fileInputRef}
+            id="profile-avatar-file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={handleAvatarFileChange}
             disabled={isSaving}
+            hidden
           />
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-subtle"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isSaving}
+            >
+              <Camera size={14} aria-hidden="true" />
+              {displayedAvatar ? "Change photo" : "Upload photo"}
+            </button>
+            {displayedAvatar ? (
+              <button
+                type="button"
+                className="btn btn-subtle"
+                onClick={handleRemoveAvatar}
+                disabled={isSaving}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                Remove
+              </button>
+            ) : null}
+          </div>
           <span className="profile-field-meta">
-            Leave blank to use your initials ({previewInitials}). Direct photo
-            uploads will connect once storage is enabled.
+            JPG, PNG, WebP, or GIF up to 5 MB. Leave empty to show your initials (
+            {previewInitials}).
           </span>
         </div>
       </div>
@@ -352,7 +473,7 @@ export function ProfileEditorForm({
 
       <div className="profile-field">
         <div className="profile-label-row">
-          <label htmlFor="profile-bio">Bio (optional)</label>
+          <label htmlFor="profile-bio">Bio & links (optional)</label>
           <span className="profile-field-meta">
             {bio.length}/{MAX_BIO_LENGTH}
           </span>
@@ -360,7 +481,7 @@ export function ProfileEditorForm({
         <textarea
           id="profile-bio"
           className="profile-textarea"
-          placeholder="What do you build, create, or specialize in? Share what opportunities you are open to."
+          placeholder="What do you build or specialize in? You can also drop your portfolio or social links (e.g. portfolio.com, instagram.com/you)."
           maxLength={MAX_BIO_LENGTH}
           value={bio}
           onChange={(event) => setBio(event.target.value)}
@@ -457,7 +578,9 @@ export function ProfileEditorForm({
         <button
           type="submit"
           className="btn btn-primary"
-          disabled={isSaving || usernameStatus === "checking" || usernameStatus === "taken"}
+          disabled={
+            isSaving || usernameStatus === "checking" || usernameStatus === "taken"
+          }
         >
           {isSaving ? (
             <>

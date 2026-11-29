@@ -12,6 +12,8 @@ export type FeedAuthor = {
   username: string | null;
   display_name: string;
   avatar_url: string | null;
+  is_verified?: boolean | null;
+  verified_until?: string | null;
 };
 
 export type FeedPost = {
@@ -39,11 +41,7 @@ export type FeedComment = {
   author: FeedAuthor;
 };
 
-export type RawAuthorJoin =
-  | FeedAuthor
-  | FeedAuthor[]
-  | null
-  | undefined;
+export type RawAuthorJoin = FeedAuthor | FeedAuthor[] | null | undefined;
 
 export type RawPostRow = {
   id: string;
@@ -97,6 +95,8 @@ export function normalizeAuthor(
       username: picked.username ?? null,
       display_name: picked.display_name?.trim() || "Member",
       avatar_url: picked.avatar_url ?? null,
+      is_verified: picked.is_verified ?? false,
+      verified_until: picked.verified_until ?? null,
     };
   }
 
@@ -105,6 +105,8 @@ export function normalizeAuthor(
     username: null,
     display_name: "Member",
     avatar_url: null,
+    is_verified: false,
+    verified_until: null,
   };
 }
 

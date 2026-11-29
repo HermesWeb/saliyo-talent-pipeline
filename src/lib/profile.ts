@@ -1,3 +1,10 @@
+export type SubscriptionStatus =
+  | "inactive"
+  | "active"
+  | "non_renewing"
+  | "attention"
+  | "cancelled";
+
 export type ProfileRecord = {
   id: string;
   username: string | null;
@@ -5,6 +12,10 @@ export type ProfileRecord = {
   bio: string;
   avatar_url: string | null;
   skills: string[];
+  is_verified?: boolean;
+  verified_at?: string | null;
+  verified_until?: string | null;
+  subscription_status?: SubscriptionStatus | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -15,6 +26,8 @@ type ProfileLike = {
   bio?: string | null;
   avatar_url?: string | null;
   skills?: string[] | null;
+  is_verified?: boolean | null;
+  verified_until?: string | null;
 };
 
 export const SUGGESTED_SKILLS = [
@@ -36,6 +49,18 @@ export const SUGGESTED_SKILLS = [
 
 export const MAX_SKILLS = 12;
 export const MAX_BIO_LENGTH = 280;
+
+export const AVATAR_BUCKET = "avatars";
+export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_AVATAR_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+] as const;
+
+export const VERIFICATION_PRICE_NGN = 5000;
+export const VERIFICATION_PRICE_KOBO = 500000;
 
 export function normalizeUsername(value: string): string {
   return value
@@ -70,6 +95,28 @@ export function isValidAvatarUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function validateAvatarFile(file: File): string | null {
+  if (
+    !ALLOWED_AVATAR_TYPES.includes(
+      file.type as (typeof ALLOWED_AVATAR_TYPES)[number],
+    )
+  ) {
+    return "Please choose a JPG, PNG, WebP, or GIF image.";
+  }
+  if (file.size > MAX_AVATAR_BYTES) {
+    return "Profile picture must be 5 MB or smaller.";
+  }
+  return null;
+}
+
+export function isProfileVerified(
+  profile: ProfileLike | null | undefined,
+): boolean {
+  if (!profile?.is_verified) return false;
+  if (!profile.verified_until) return true;
+  return new Date(profile.verified_until).getTime() > Date.now();
 }
 
 export function isProfileComplete(

@@ -138,22 +138,35 @@ export function SuggestedPeopleCard() {
 
           return (
             <div className="suggestion" key={person.id}>
-              <span className="avatar violet">
-                {person.avatar_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={person.avatar_url}
-                    alt={person.display_name}
-                    className="avatar-img"
-                  />
-                ) : (
-                  getInitials(person.display_name)
-                )}
-              </span>
-              <span className="suggestion-info">
-                <strong>{person.display_name}</strong>
-                <small>{subtitle}</small>
-              </span>
+              <Link
+                href={`/profile/${person.id}`}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  minWidth: 0,
+                  flex: 1,
+                  color: "inherit",
+                  textDecoration: "none",
+                }}
+              >
+                <span className="avatar violet">
+                  {person.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={person.avatar_url}
+                      alt={person.display_name}
+                      className="avatar-img"
+                    />
+                  ) : (
+                    getInitials(person.display_name)
+                  )}
+                </span>
+                <span className="suggestion-info">
+                  <strong>{person.display_name}</strong>
+                  <small>{subtitle}</small>
+                </span>
+              </Link>
               <button
                 className={`follow-btn ${isSent ? "sent" : ""}`}
                 type="button"

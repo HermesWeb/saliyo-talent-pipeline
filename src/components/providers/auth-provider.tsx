@@ -24,6 +24,8 @@ export type UserProfile = {
   bio: string | null;
   avatar_url: string | null;
   skills: string[] | null;
+  is_verified?: boolean | null;
+  verified_until?: string | null;
 };
 
 type AuthOverride = {
@@ -83,7 +85,9 @@ export function AuthProvider({
       const supabase = createClient();
       const { data } = await supabase
         .from("profiles")
-        .select("id, username, display_name, bio, avatar_url, skills")
+        .select(
+          "id, username, display_name, bio, avatar_url, skills, is_verified, verified_until",
+        )
         .eq("id", nextUser.id)
         .maybeSingle();
 

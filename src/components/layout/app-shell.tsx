@@ -13,6 +13,7 @@ import {
   UnreadCountProvider,
   useUnreadCounts,
 } from "@/components/providers/unread-count-provider";
+import { QuickSearchModal } from "@/components/search/quick-search-modal";
 import { calculateProfileStrength, isProfileComplete } from "@/lib/profile";
 import {
   Bell,
@@ -91,6 +92,7 @@ function AppShellLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [railSearch, setRailSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const {
     messages: unreadMessages,
     notifications: unreadNotifications,
@@ -271,14 +273,15 @@ function AppShellLayout({ children }: { children: ReactNode }) {
       <main className="main-column">
         <header className="topbar">
           <div className="header-left-tools">
-            <Link
+            <button
+              type="button"
               className="social-header-action"
-              href="/tasks"
-              aria-label="Daily tasks"
-              title="Daily tasks"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search people and communities"
+              title="Search people & communities"
             >
-              <CalendarCheck size={18} />
-            </Link>
+              <Search size={18} />
+            </button>
             <Link
               className="social-header-action settings-header-button"
               href="/settings"
@@ -286,6 +289,14 @@ function AppShellLayout({ children }: { children: ReactNode }) {
               title="Settings"
             >
               <Settings size={18} />
+            </Link>
+            <Link
+              className="social-header-action"
+              href="/tasks"
+              aria-label="Daily tasks"
+              title="Daily tasks"
+            >
+              <CalendarCheck size={18} />
             </Link>
           </div>
           <Link
@@ -404,7 +415,11 @@ function AppShellLayout({ children }: { children: ReactNode }) {
           </div>
           {featuredTopics.map((item) => (
             <Link
-              href={user ? `/connections?q=${encodeURIComponent(item.category.split(" ")[0])}` : "/explore"}
+              href={
+                user
+                  ? `/connections?q=${encodeURIComponent(item.category.split(" ")[0])}`
+                  : "/explore"
+              }
               className="trend-row"
               key={item.tag}
             >
@@ -494,6 +509,11 @@ function AppShellLayout({ children }: { children: ReactNode }) {
           <span>Connections</span>
         </Link>
       </nav>
+
+      <QuickSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+      />
     </div>
   );
 }
