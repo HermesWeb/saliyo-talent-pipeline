@@ -38,6 +38,9 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import "./profile.css";
 
+const IS_PAYSTACK_ENABLED =
+  process.env.NEXT_PUBLIC_PAYSTACK_ENABLED === "true";
+
 type ProfileTab = "posts" | "media";
 
 type ProfileViewProps = {
@@ -316,7 +319,7 @@ export function ProfileView({
   }
 
   async function handleStartVerificationCheckout() {
-    if (isStartingCheckout) return;
+    if (!IS_PAYSTACK_ENABLED || isStartingCheckout) return;
     setErrorMessage(null);
     setNotice(null);
     setIsStartingCheckout(true);
@@ -641,7 +644,9 @@ export function ProfileView({
               </p>
             </div>
             <span className="verify-price-pill">
-              ₦{VERIFICATION_PRICE_NGN.toLocaleString()}/month
+              {IS_PAYSTACK_ENABLED
+                ? `₦${VERIFICATION_PRICE_NGN.toLocaleString()}/month`
+                : "Opening soon"}
             </span>
           </div>
 
@@ -656,7 +661,9 @@ export function ProfileView({
             </li>
             <li>
               <CheckCircle2 size={15} aria-hidden="true" />
-              Billed monthly via Paystack — cancel renewal anytime
+              {IS_PAYSTACK_ENABLED
+                ? "Billed monthly via Paystack — cancel renewal anytime"
+                : "Verification billing is opening soon — check back shortly"}
             </li>
           </ul>
 
@@ -667,26 +674,38 @@ export function ProfileView({
               onClick={() => setShowVerifyPanel(false)}
               disabled={isStartingCheckout}
             >
-              Not now
+              {IS_PAYSTACK_ENABLED ? "Not now" : "Close"}
             </button>
-            <button
-              type="button"
-              className="btn-verify"
-              onClick={handleStartVerificationCheckout}
-              disabled={isStartingCheckout}
-            >
-              {isStartingCheckout ? (
-                <>
-                  <Loader2 size={13} className="profile-spin" aria-hidden="true" />
-                  Connecting to Paystack...
-                </>
-              ) : (
-                <>
-                  <Sparkles size={13} aria-hidden="true" />
-                  Continue to Paystack (₦{VERIFICATION_PRICE_NGN.toLocaleString()}/mo)
-                </>
-              )}
-            </button>
+            {IS_PAYSTACK_ENABLED ? (
+              <button
+                type="button"
+                className="btn-verify"
+                onClick={handleStartVerificationCheckout}
+                disabled={isStartingCheckout}
+              >
+                {isStartingCheckout ? (
+                  <>
+                    <Loader2 size={13} className="profile-spin" aria-hidden="true" />
+                    Connecting to Paystack...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={13} aria-hidden="true" />
+                    Continue to Paystack (₦{VERIFICATION_PRICE_NGN.toLocaleString()}/mo)
+                  </>
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn-verify"
+                disabled
+                style={{ opacity: 0.65, cursor: "not-allowed" }}
+              >
+                <Clock size={13} aria-hidden="true" />
+                Verification Billing Opening Soon
+              </button>
+            )}
           </div>
         </section>
       ) : null}

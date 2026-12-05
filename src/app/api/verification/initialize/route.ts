@@ -8,6 +8,16 @@ export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   try {
+    if (process.env.NEXT_PUBLIC_PAYSTACK_ENABLED !== "true") {
+      return NextResponse.json(
+        {
+          error:
+            "Verification billing is opening soon. Checkout is temporarily paused while we finalize our payment setup.",
+        },
+        { status: 503 },
+      );
+    }
+
     if (
       !process.env.PAYSTACK_SECRET_KEY?.trim() ||
       !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
