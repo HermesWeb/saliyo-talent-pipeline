@@ -2,18 +2,26 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
+  Gift,
   Loader2,
   Mail,
+  Sparkles,
 } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { createClient } from "@/lib/supabase/client";
+
+type FoundingStatus = {
+  totalSpots: number;
+  claimedSpots: number;
+  remainingSpots: number;
+};
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -27,6 +35,58 @@ export default function RegisterPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendNotice, setResendNotice] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [foundingStatus, setFoundingStatus] = useState<FoundingStatus | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadFoundingStatus() {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase.rpc("get_founding_50_status");
+        if (!active || error || !data) return;
+
+        const row = Array.isArray(data) ? data[0] : data;
+        if (
+          row &&
+          typeof row.total_spots === "number" &&
+          typeof row.claimed_spots === "number" &&
+          typeof row.remaining_spots === "number"
+        ) {
+          setFoundingStatus({
+            totalSpots: row.total_spots,
+            claimedSpots: row.claimed_spots,
+            remainingSpots: row.remaining_spots,
+          });
+        }
+      } catch {
+        // Keep form usable even if the counter request fails
+      }
+    }
+
+    void loadFoundingStatus();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const hasOpenFoundingSpots =
+    foundingStatus === null || foundingStatus.remainingSpots > 0;
+
+  const foundingProgressPercent = foundingStatus
+    ? Math.min(
+        100,
+        Math.max(
+          4,
+          Math.round(
+            (foundingStatus.claimedSpots / foundingStatus.totalSpots) * 100,
+          ),
+        ),
+      )
+    : 4;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -148,6 +208,60 @@ export default function RegisterPage() {
       footerLinkText="Sign in"
       footerLinkHref="/login"
     >
+      {!pendingEmail ? (
+        <div
+          className={`founding-banner ${hasOpenFoundingSpots ? "open" : "closed"}`}
+          role="status"
+        >
+          <div className="founding-banner-top">
+            <span className="founding-pill">
+              <Sparkles size={12} aria-hidden="true" />
+              Founding 50 Reward
+            </span>
+
+            {foundingStatus ? (
+              <span className="founding-counter">
+                {hasOpenFoundingSpots ? (
+                  <>
+                    <span className="live-dot" aria-hidden="true" />
+                    <strong>{foundingStatus.remainingSpots}</strong> of{" "}
+                    {foundingStatus.totalSpots} spots left
+                  </>
+                ) : (
+                  "All 50 founding spots claimed"
+                )}
+              </span>
+            ) : (
+              <span className="founding-counter">
+                <span className="live-dot" aria-hidden="true" />
+                Limited early access
+              </span>
+            )}
+          </div>
+
+          <p className="founding-copy">
+            {hasOpenFoundingSpots ? (
+              <>
+                <strong>Free launch tokens</strong> for the first 50 sign-ups.
+                Your unique early-access code is reserved automatically when you
+                create your account.
+              </>
+            ) : (
+              <>
+                The Founding 50 spots are full, but you can still join the
+                Talent Pipeline and start building your profile today.
+              </>
+            )}
+          </p>
+
+          {foundingStatus ? (
+            <div className="founding-meter" aria-hidden="true">
+              <span style={{ width: `${foundingProgressPercent}%` }} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       {errorMessage ? (
         <div className="auth-alert error" role="alert">
           <AlertCircle size={16} aria-hidden="true" />
@@ -172,6 +286,15 @@ export default function RegisterPage() {
             We sent a verification link to <strong>{pendingEmail}</strong>. Open
             the link to confirm your account and activate your session.
           </p>
+          {hasOpenFoundingSpots ? (
+            <div className="founding-reserved-note">
+              <Gift size={16} aria-hidden="true" />
+              <span>
+                Confirm your email to lock in your <strong>Founding 50</strong>{" "}
+                early-access code and free launch tokens.
+              </span>
+            </div>
+          ) : null}
           <div className="auth-verification-actions">
             <button
               type="button"
@@ -181,7 +304,11 @@ export default function RegisterPage() {
             >
               {isResending ? (
                 <>
-                  <Loader2 size={14} className="auth-spin" aria-hidden="true" />
+                  <Loader2
+                    size={14}
+                    className="auth-spin"
+                    aria-hidden="true"
+                  />
                   Resending...
                 </>
               ) : (
@@ -282,7 +409,9 @@ export default function RegisterPage() {
               </>
             ) : (
               <>
-                Create account
+                {hasOpenFoundingSpots
+                  ? "Create account & claim free tokens"
+                  : "Create account"}
                 <ArrowRight size={15} aria-hidden="true" />
               </>
             )}

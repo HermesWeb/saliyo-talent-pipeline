@@ -1,13 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowUpRight,
@@ -17,7 +11,6 @@ import {
   Users,
   Volume2,
   VolumeX,
-  X,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { PostCard } from "@/components/feed/post-card";
@@ -37,32 +30,6 @@ type HomeFeedProps = {
   connectedUserIds: string[];
   initialError?: string | null;
 };
-
-type IntroStatus = "loading" | "show" | "hide";
-
-const INTRO_STORAGE_KEY = "saliyo_welcome_intro_seen_v1";
-const INTRO_CHANGE_EVENT = "saliyo-welcome-intro-change";
-
-function subscribeToIntroStorage(callback: () => void) {
-  window.addEventListener(INTRO_CHANGE_EVENT, callback);
-  window.addEventListener("storage", callback);
-  return () => {
-    window.removeEventListener(INTRO_CHANGE_EVENT, callback);
-    window.removeEventListener("storage", callback);
-  };
-}
-
-function getIntroClientSnapshot(): IntroStatus {
-  try {
-    return window.sessionStorage.getItem(INTRO_STORAGE_KEY) ? "hide" : "show";
-  } catch {
-    return "hide";
-  }
-}
-
-function getIntroServerSnapshot(): IntroStatus {
-  return "loading";
-}
 
 /**
  * Hero Spotlight / Future Paid Ad Slot
@@ -92,60 +59,8 @@ export function HomeFeed({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [feedError, setFeedError] = useState<string | null>(initialError);
 
-  const introStatus = useSyncExternalStore<IntroStatus>(
-    subscribeToIntroStorage,
-    getIntroClientSnapshot,
-    getIntroServerSnapshot,
-  );
-  const [introDismissed, setIntroDismissed] = useState(false);
   const [spotlightMuted, setSpotlightMuted] = useState(true);
   const spotlightVideoRef = useRef<HTMLVideoElement | null>(null);
-
-  const introReady = introStatus !== "loading";
-  const showIntro = introStatus === "show" && !introDismissed;
-
-  const dismissIntro = useCallback(() => {
-    try {
-      window.sessionStorage.setItem(INTRO_STORAGE_KEY, "1");
-      window.dispatchEvent(new Event(INTRO_CHANGE_EVENT));
-    } catch {
-      // Ignore storage failures in restricted browsing modes
-    }
-    setIntroDismissed(true);
-  }, []);
-
-  useEffect(() => {
-    if (!showIntro) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        dismissIntro();
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [showIntro, dismissIntro]);
-
-  useEffect(() => {
-    if (!introReady) return;
-    const video = spotlightVideoRef.current;
-    if (!video) return;
-
-    if (showIntro) {
-      video.pause();
-    } else {
-      video.play().catch(() => {
-        // Ignore browser autoplay restrictions if triggered
-      });
-    }
-  }, [introReady, showIntro]);
 
   function handleToggleSpotlightMute() {
     const video = spotlightVideoRef.current;
@@ -206,41 +121,6 @@ export function HomeFeed({
 
   return (
     <div className="home-page">
-      {showIntro ? (
-        <div
-          className="welcome-intro-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Welcome to SALIYO AI"
-        >
-          <div className="welcome-intro-topbar">
-            <span className="welcome-intro-pill">
-              <span className="live-dot" />
-              SALIYO AI · TALENT PIPELINE
-            </span>
-            <button
-              type="button"
-              className="welcome-intro-skip"
-              onClick={dismissIntro}
-              aria-label="Skip intro video"
-            >
-              Skip
-              <X size={15} aria-hidden="true" />
-            </button>
-          </div>
-
-          <video
-            className="welcome-intro-video"
-            src="/videos/hero-ambient.mp4"
-            autoPlay
-            muted
-            playsInline
-            onEnded={dismissIntro}
-            onError={dismissIntro}
-          />
-        </div>
-      ) : null}
-
       <section
         className="hero-spotlight-card"
         aria-label={
@@ -254,6 +134,7 @@ export function HomeFeed({
             ref={spotlightVideoRef}
             className="hero-spotlight-video"
             src={HERO_SPOTLIGHT_SLOT.videoSrc}
+            autoPlay
             muted={spotlightMuted}
             loop
             playsInline
