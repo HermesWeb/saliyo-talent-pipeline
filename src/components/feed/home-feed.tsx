@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   AlertCircle,
   ArrowUpRight,
@@ -9,6 +15,9 @@ import {
   RefreshCw,
   Sparkles,
   Users,
+  Volume2,
+  VolumeX,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { PostCard } from "@/components/feed/post-card";
@@ -29,6 +38,49 @@ type HomeFeedProps = {
   initialError?: string | null;
 };
 
+type IntroStatus = "loading" | "show" | "hide";
+
+const INTRO_STORAGE_KEY = "saliyo_welcome_intro_seen_v1";
+const INTRO_CHANGE_EVENT = "saliyo-welcome-intro-change";
+
+function subscribeToIntroStorage(callback: () => void) {
+  window.addEventListener(INTRO_CHANGE_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(INTRO_CHANGE_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getIntroClientSnapshot(): IntroStatus {
+  try {
+    return window.sessionStorage.getItem(INTRO_STORAGE_KEY) ? "hide" : "show";
+  } catch {
+    return "hide";
+  }
+}
+
+function getIntroServerSnapshot(): IntroStatus {
+  return "loading";
+}
+
+/**
+ * Hero Spotlight / Future Paid Ad Slot
+ * Swap these fields (or load them from Supabase later) to run paid video ads in this card.
+ */
+const HERO_SPOTLIGHT_SLOT = {
+  kind: "explainer" as "explainer" | "sponsored",
+  badge: "HOW SALIYO WORKS",
+  title: "Show your talent. Build your future.",
+  subtitle:
+    "Watch how creators, builders, and opportunities connect on SALIYO AI.",
+  videoSrc: "/videos/how-it-works.mp4",
+  guestCtaLabel: "Create account",
+  guestCtaHref: "/register",
+  memberCtaLabel: "Manage profile",
+  memberCtaHref: "/profile",
+};
+
 export function HomeFeed({
   initialPosts,
   connectedUserIds,
@@ -39,6 +91,73 @@ export function HomeFeed({
   const [posts, setPosts] = useState<FeedPost[]>(initialPosts);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [feedError, setFeedError] = useState<string | null>(initialError);
+
+  const introStatus = useSyncExternalStore<IntroStatus>(
+    subscribeToIntroStorage,
+    getIntroClientSnapshot,
+    getIntroServerSnapshot,
+  );
+  const [introDismissed, setIntroDismissed] = useState(false);
+  const [spotlightMuted, setSpotlightMuted] = useState(true);
+  const spotlightVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  const introReady = introStatus !== "loading";
+  const showIntro = introStatus === "show" && !introDismissed;
+
+  const dismissIntro = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(INTRO_STORAGE_KEY, "1");
+      window.dispatchEvent(new Event(INTRO_CHANGE_EVENT));
+    } catch {
+      // Ignore storage failures in restricted browsing modes
+    }
+    setIntroDismissed(true);
+  }, []);
+
+  useEffect(() => {
+    if (!showIntro) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        dismissIntro();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showIntro, dismissIntro]);
+
+  useEffect(() => {
+    if (!introReady) return;
+    const video = spotlightVideoRef.current;
+    if (!video) return;
+
+    if (showIntro) {
+      video.pause();
+    } else {
+      video.play().catch(() => {
+        // Ignore browser autoplay restrictions if triggered
+      });
+    }
+  }, [introReady, showIntro]);
+
+  function handleToggleSpotlightMute() {
+    const video = spotlightVideoRef.current;
+    const nextMuted = !spotlightMuted;
+    setSpotlightMuted(nextMuted);
+    if (video) {
+      video.muted = nextMuted;
+      if (video.paused) {
+        video.play().catch(() => {});
+      }
+    }
+  }
 
   const connectedSet = new Set(connectedUserIds);
 
@@ -64,7 +183,7 @@ export function HomeFeed({
       const { data, error } = await supabase
         .from("posts")
         .select(
-          "id, author_id, community_id, content, image_url, visibility, created_at, updated_at, author:profiles!posts_author_id_fkey(id, username, display_name, avatar_url), post_reactions(user_id, reaction), comments(id)",
+          "id, author_id, community_id, content, image_url, visibility, created_at, updated_at, author:profiles!posts_author_id_fkey(id, username, display_name, avatar_url, is_verified, verified_until), post_reactions(user_id, reaction), comments(id)",
         )
         .order("created_at", { ascending: false })
         .limit(30);
@@ -87,66 +206,112 @@ export function HomeFeed({
 
   return (
     <div className="home-page">
-      <section className="hero-banner">
-        <div className="hero-inner">
-          <div className="hero-kicker">
-            <span className="live-dot" /> Your talent. Your next chapter.
+      {showIntro ? (
+        <div
+          className="welcome-intro-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Welcome to SALIYO AI"
+        >
+          <div className="welcome-intro-topbar">
+            <span className="welcome-intro-pill">
+              <span className="live-dot" />
+              SALIYO AI · TALENT PIPELINE
+            </span>
+            <button
+              type="button"
+              className="welcome-intro-skip"
+              onClick={dismissIntro}
+              aria-label="Skip intro video"
+            >
+              Skip
+              <X size={15} aria-hidden="true" />
+            </button>
           </div>
-          <h1>
-            Show your talent.
-            <br />
-            <em>Build your future.</em>
-          </h1>
-          <p>
-            A space to share your work, meet your people and find opportunities
-            that move you forward.
-          </p>
-          <div className="hero-actions">
-            {user ? (
-              <>
-                <Link className="btn btn-primary" href="/profile">
-                  Manage your profile <ArrowUpRight size={15} />
-                </Link>
-                <Link className="btn btn-subtle" href="/opportunities">
-                  Explore opportunities
-                </Link>
-                <Link className="btn btn-subtle" href="/tasks">
-                  Daily Tasks ✦
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link className="btn btn-primary" href="/register">
-                  Create account <ArrowUpRight size={15} />
-                </Link>
-                <Link className="btn btn-subtle" href="/login">
-                  Sign in
-                </Link>
-                <Link className="btn btn-subtle" href="/opportunities">
-                  Explore opportunities
-                </Link>
-              </>
-            )}
+
+          <video
+            className="welcome-intro-video"
+            src="/videos/hero-ambient.mp4"
+            autoPlay
+            muted
+            playsInline
+            onEnded={dismissIntro}
+            onError={dismissIntro}
+          />
+        </div>
+      ) : null}
+
+      <section
+        className="hero-spotlight-card"
+        aria-label={
+          HERO_SPOTLIGHT_SLOT.kind === "sponsored"
+            ? "Sponsored spotlight"
+            : "How SALIYO AI works"
+        }
+      >
+        <div className="hero-spotlight-media">
+          <video
+            ref={spotlightVideoRef}
+            className="hero-spotlight-video"
+            src={HERO_SPOTLIGHT_SLOT.videoSrc}
+            muted={spotlightMuted}
+            loop
+            playsInline
+            controls
+            preload="metadata"
+          />
+
+          <div className="hero-spotlight-overlay-top">
+            <span className="hero-spotlight-badge">
+              <span className="live-dot" />
+              {HERO_SPOTLIGHT_SLOT.badge}
+            </span>
+
+            <button
+              type="button"
+              className="hero-spotlight-sound-btn"
+              onClick={handleToggleSpotlightMute}
+              aria-label={spotlightMuted ? "Unmute video" : "Mute video"}
+            >
+              {spotlightMuted ? (
+                <>
+                  <VolumeX size={14} aria-hidden="true" />
+                  <span>Tap for sound</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 size={14} aria-hidden="true" />
+                  <span>Sound on</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
-        <div className="hero-visual" aria-hidden="true">
-          <div className="orbit" />
-          <div className="hero-glyph">
-            <svg viewBox="0 0 64 64" fill="none">
-              <path
-                d="M17 18 32 9l15 9v13L32 40 17 31V18Z"
-                stroke="white"
-                strokeWidth="4.4"
-                strokeLinejoin="round"
-              />
-              <path
-                d="m17 31 15 9v15l-15-9V31Zm30 0-15 9v15l15-9V31Z"
-                stroke="white"
-                strokeWidth="4.4"
-                strokeLinejoin="round"
-              />
-              <path d="m24 22 8-5 8 5-8 5-8-5Z" fill="#B8F52F" />
-            </svg>
+
+        <div className="hero-spotlight-footer">
+          <div className="hero-spotlight-copy">
+            <h1>{HERO_SPOTLIGHT_SLOT.title}</h1>
+            <p>{HERO_SPOTLIGHT_SLOT.subtitle}</p>
+          </div>
+
+          <div className="hero-spotlight-actions">
+            {user ? (
+              <Link
+                className="btn btn-primary"
+                href={HERO_SPOTLIGHT_SLOT.memberCtaHref}
+              >
+                {HERO_SPOTLIGHT_SLOT.memberCtaLabel}
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            ) : (
+              <Link
+                className="btn btn-primary"
+                href={HERO_SPOTLIGHT_SLOT.guestCtaHref}
+              >
+                {HERO_SPOTLIGHT_SLOT.guestCtaLabel}
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            )}
           </div>
         </div>
       </section>
@@ -157,19 +322,16 @@ export function HomeFeed({
             <div className="feed-state-icon" aria-hidden="true">
               <Lock size={20} />
             </div>
-            <h3>Sign in to view the live SALIYO feed</h3>
+            <h3>Join to view the live SALIYO feed</h3>
             <p>
               Posts, reactions, and community conversations are protected for
-              authenticated members. Sign in or create an account to see what
-              builders and creatives are sharing.
+              authenticated members. Create an account to see what builders and
+              creatives are sharing.
             </p>
             <div className="feed-state-actions">
               <Link href="/register" className="btn btn-primary">
                 Create account
                 <ArrowUpRight size={14} aria-hidden="true" />
-              </Link>
-              <Link href="/login" className="btn btn-subtle">
-                Sign in
               </Link>
             </div>
           </div>

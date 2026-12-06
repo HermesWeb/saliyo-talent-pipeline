@@ -12,6 +12,11 @@ export const metadata: Metadata = {
   title: "SALIYO AI | Talent Pipeline",
   description:
     "Discover opportunities, develop your skills, connect with communities and build your future.",
+  icons: {
+    icon: [{ url: "/saliyo-icon.png", type: "image/png" }],
+    shortcut: "/saliyo-icon.png",
+    apple: "/saliyo-icon.png",
+  },
 };
 
 export default async function RootLayout({
