@@ -173,7 +173,9 @@ export function ProfileView({
       setCopiedCode(true);
       window.setTimeout(() => setCopiedCode(false), 2000);
     } catch {
-      setErrorMessage("Could not copy code automatically. You can select and copy it manually.");
+      setErrorMessage(
+        "Could not copy code automatically. You can select and copy it manually.",
+      );
     }
   }
 
@@ -226,7 +228,9 @@ export function ProfileView({
       }
     } catch {
       setIsFollowing(!nextFollowing);
-      setFollowerCount((count) => Math.max(0, count + (nextFollowing ? -1 : 1)));
+      setFollowerCount((count) =>
+        Math.max(0, count + (nextFollowing ? -1 : 1)),
+      );
       setErrorMessage("Could not update follow status right now.");
     } finally {
       setFollowBusy(false);
@@ -562,7 +566,10 @@ export function ProfileView({
                         <UserCheck size={13} aria-hidden="true" />
                         Connected
                       </span>
-                      <Link href="/messages" className="btn btn-subtle">
+                      <Link
+                        href={`/messages?with=${encodeURIComponent(profile.id)}`}
+                        className="btn btn-subtle"
+                      >
                         <MessageCircle size={14} aria-hidden="true" />
                         Message
                       </Link>
@@ -788,7 +795,7 @@ export function ProfileView({
         <section className="profile-section-card">
           <div className="profile-section-head">
             <h2>Edit your profile</h2>
-            <span>Photo, bio & skills saved directly to Supabase</span>
+            <span>Photo, bio &amp; skills saved directly to Supabase</span>
           </div>
           <ProfileEditorForm
             initialProfile={profile}

@@ -8,14 +8,35 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import "./globals.css";
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://app.saliyoai.com";
+
 export const metadata: Metadata = {
-  title: "SALIYO AI | Talent Pipeline",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "SALIYO AI | Talent Pipeline",
+    template: "%s | SALIYO AI",
+  },
   description:
-    "Discover opportunities, develop your skills, connect with communities and build your future.",
+    "Show your talent, build your future. Discover opportunities, connect with builders and creatives, and claim your Founding 50 spot on SALIYO AI.",
   icons: {
     icon: [{ url: "/saliyo-icon.png", type: "image/png" }],
     shortcut: "/saliyo-icon.png",
     apple: "/saliyo-icon.png",
+  },
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "SALIYO AI",
+    title: "SALIYO AI | Talent Pipeline",
+    description:
+      "Show your talent, build your future. First 50 sign-ups receive free launch tokens and a Founding Member code.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SALIYO AI | Talent Pipeline",
+    description:
+      "Show your talent, build your future. First 50 sign-ups receive free launch tokens and a Founding Member code.",
   },
 };
 

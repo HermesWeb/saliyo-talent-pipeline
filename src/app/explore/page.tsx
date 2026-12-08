@@ -1,21 +1,68 @@
-import { Camera, Code2, Compass, Music2, Palette, PenTool } from "lucide-react";
-import WorkspacePage from "@/components/pages/workspace-page";
+import type { Metadata } from "next";
+import AppShell from "@/components/layout/app-shell";
+import {
+  ExploreView,
+  type ExploreMember,
+} from "@/components/explore/explore-view";
+import { normalizeFeedPost, type FeedPost, type RawPostRow } from "@/lib/feed";
+import { createClient } from "@/lib/supabase/server";
 
-export default function ExplorePage() {
+export const metadata: Metadata = {
+  title: "Explore",
+  description:
+    "Discover builders, creatives, disciplines, and public showcases across the SALIYO AI Talent Pipeline.",
+};
+
+type ExplorePageProps = {
+  searchParams: Promise<{ q?: string }>;
+};
+
+export default async function ExplorePage({ searchParams }: ExplorePageProps) {
+  const params = await searchParams;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let initialMembers: ExploreMember[] = [];
+  let initialPosts: FeedPost[] = [];
+
+  if (user) {
+    const [membersRes, postsRes] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select(
+          "id, username, display_name, bio, avatar_url, skills, is_verified, verified_until, is_founding_member, founding_rank",
+        )
+        .not("display_name", "is", null)
+        .order("is_founding_member", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(48),
+      supabase
+        .from("posts")
+        .select(
+          "id, author_id, community_id, content, image_url, visibility, created_at, updated_at, author:profiles!posts_author_id_fkey(id, username, display_name, avatar_url, is_verified, verified_until), post_reactions(user_id, reaction), comments(id)",
+        )
+        .eq("visibility", "public")
+        .order("created_at", { ascending: false })
+        .limit(20),
+    ]);
+
+    initialMembers = (membersRes.data ?? []) as ExploreMember[];
+    initialPosts = ((postsRes.data ?? []) as RawPostRow[]).map((row) =>
+      normalizeFeedPost(row, user.id),
+    );
+  }
+
   return (
-    <WorkspacePage
-      eyebrow="Talent showcase"
-      title="Explore the Pipeline"
-      description="Find people, disciplines and creative work worth paying attention to."
-      notice="Search, niche filters and member recommendations will use real profile data after the discovery service is connected."
-      cards={[
-        { eyebrow: "NICHE", title: "Design & visual arts", description: "Graphic design, illustration, UI/UX, animation and visual communication.", icon: Palette, tone: "pink" },
-        { eyebrow: "NICHE", title: "Technology & product", description: "Software development, product design, data, AI and digital innovation.", icon: Code2, tone: "cyan" },
-        { eyebrow: "NICHE", title: "Film & photography", description: "Filmmakers, editors, photographers, cinematographers and storytellers.", icon: Camera, tone: "violet" },
-        { eyebrow: "NICHE", title: "Music & performance", description: "Musicians, producers, performers, dancers and sound professionals.", icon: Music2, tone: "lime" },
-        { eyebrow: "NICHE", title: "Writing & communication", description: "Writers, strategists, presenters, journalists and communicators.", icon: PenTool, tone: "pink" },
-        { eyebrow: "DISCOVER", title: "Explore communities", description: "Find a circle built around your craft, curiosity or next big idea.", icon: Compass, href: "/communities", actionLabel: "View communities", tone: "violet" },
-      ]}
-    />
+    <AppShell>
+      <ExploreView
+        initialMembers={initialMembers}
+        initialPosts={initialPosts}
+        isAuthenticated={Boolean(user)}
+        currentUserId={user?.id ?? null}
+        initialQuery={params.q?.trim() ?? ""}
+      />
+    </AppShell>
   );
 }

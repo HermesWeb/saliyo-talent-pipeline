@@ -9,7 +9,11 @@ import {
   CheckCheck,
   Copy,
   Gift,
+  Handshake,
+  Heart,
+  MessageCircle,
   Sparkles,
+  UserPlus,
 } from "lucide-react";
 import { useUnreadCounts } from "@/components/providers/unread-count-provider";
 import { createClient } from "@/lib/supabase/client";
@@ -24,6 +28,7 @@ export type NotificationRecord = {
   metadata: {
     early_access_code?: string;
     founding_rank?: number;
+    reaction?: string;
   } | null;
   action_url: string | null;
   read_at: string | null;
@@ -55,6 +60,41 @@ function formatNotificationTime(iso: string): string {
     month: "short",
     day: "numeric",
   });
+}
+
+function getNotificationIcon(type: string) {
+  switch (type) {
+    case "founding_50":
+      return <Gift size={20} />;
+    case "follow":
+      return <UserPlus size={19} />;
+    case "connection_request":
+    case "connection_accepted":
+      return <Handshake size={19} />;
+    case "post_comment":
+      return <MessageCircle size={19} />;
+    case "post_reaction":
+      return <Heart size={19} />;
+    default:
+      return <Bell size={19} />;
+  }
+}
+
+function getActionLabel(type: string): string {
+  switch (type) {
+    case "founding_50":
+      return "View on profile";
+    case "follow":
+    case "connection_accepted":
+      return "View profile";
+    case "connection_request":
+      return "Review request";
+    case "post_comment":
+    case "post_reaction":
+      return "View feed";
+    default:
+      return "Open";
+  }
 }
 
 export function NotificationsView({
@@ -143,8 +183,8 @@ export function NotificationsView({
           </span>
           <h1>Notifications</h1>
           <p>
-            Rewards, Founding 50 early-access codes, and account updates appear
-            here.
+            Rewards, Founding 50 codes, followers, connection requests, and feed
+            activity appear here.
           </p>
         </div>
 
@@ -168,8 +208,8 @@ export function NotificationsView({
           </div>
           <h2>You&apos;re all caught up.</h2>
           <p>
-            When you receive rewards, connection updates, or community alerts,
-            they will show up right here.
+            When you receive rewards, followers, connection requests, or post
+            activity, they will show up right here.
           </p>
           <div className="notif-empty-actions">
             <Link href="/profile" className="btn btn-primary">
@@ -191,7 +231,7 @@ export function NotificationsView({
                 className={`notif-card ${isUnread ? "unread" : ""} ${isFounding ? "founding" : ""}`}
               >
                 <div className="notif-icon" aria-hidden="true">
-                  {isFounding ? <Gift size={20} /> : <Bell size={19} />}
+                  {getNotificationIcon(item.type)}
                 </div>
 
                 <div className="notif-body">
@@ -256,7 +296,7 @@ export function NotificationsView({
                           }
                         }}
                       >
-                        {isFounding ? "View on profile" : "Open"}
+                        {getActionLabel(item.type)}
                         <ArrowUpRight size={13} aria-hidden="true" />
                       </Link>
                     ) : null}

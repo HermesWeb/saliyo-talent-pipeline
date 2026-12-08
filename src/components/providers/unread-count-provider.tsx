@@ -35,17 +35,23 @@ export function UnreadCountProvider({ children }: { children: ReactNode }) {
   const fetchUnreadCounts = useCallback(async (targetUserId: string) => {
     try {
       const supabase = createClient();
-      const { count, error } = await supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", targetUserId)
-        .is("read_at", null);
-
-      if (error) return;
+      const [notifRes, msgRes] = await Promise.all([
+        supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", targetUserId)
+          .is("read_at", null),
+        supabase.rpc("get_unread_message_count"),
+      ]);
 
       setCounts((current) => ({
-        ...current,
-        notifications: Math.max(0, count ?? 0),
+        notifications: notifRes.error
+          ? current.notifications
+          : Math.max(0, notifRes.count ?? 0),
+        messages:
+          msgRes.error || typeof msgRes.data !== "number"
+            ? current.messages
+            : Math.max(0, msgRes.data),
       }));
     } catch {
       // Keep UI stable if unread count request fails
@@ -65,17 +71,25 @@ export function UnreadCountProvider({ children }: { children: ReactNode }) {
     async function loadInitial() {
       try {
         const supabase = createClient();
-        const { count, error } = await supabase
-          .from("notifications")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", userId)
-          .is("read_at", null);
+        const [notifRes, msgRes] = await Promise.all([
+          supabase
+            .from("notifications")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId)
+            .is("read_at", null),
+          supabase.rpc("get_unread_message_count"),
+        ]);
 
-        if (!active || error) return;
+        if (!active) return;
 
         setCounts((current) => ({
-          ...current,
-          notifications: Math.max(0, count ?? 0),
+          notifications: notifRes.error
+            ? current.notifications
+            : Math.max(0, notifRes.count ?? 0),
+          messages:
+            msgRes.error || typeof msgRes.data !== "number"
+              ? current.messages
+              : Math.max(0, msgRes.data),
         }));
       } catch {
         // Ignore transient network errors
@@ -86,7 +100,7 @@ export function UnreadCountProvider({ children }: { children: ReactNode }) {
 
     const supabase = createClient();
     const channel = supabase
-      .channel(`notifications-unread-${userId}`)
+      .channel(`unread-counts-${userId}`)
       .on(
         "postgres_changes",
         {
@@ -94,6 +108,29 @@ export function UnreadCountProvider({ children }: { children: ReactNode }) {
           schema: "public",
           table: "notifications",
           filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          void fetchUnreadCounts(userId);
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "conversation_members",
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          void fetchUnreadCounts(userId);
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "messages",
         },
         () => {
           void fetchUnreadCounts(userId);
