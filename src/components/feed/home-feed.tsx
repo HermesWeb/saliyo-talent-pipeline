@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowUpRight,
+  Compass,
   Lock,
+  LogIn,
   RefreshCw,
   Sparkles,
   Users,
@@ -25,6 +27,12 @@ import "./feed.css";
 
 type FeedTab = "For You" | "Following" | "The Pool";
 
+type FoundingStatus = {
+  totalSpots: number;
+  claimedSpots: number;
+  remainingSpots: number;
+};
+
 type HomeFeedProps = {
   initialPosts: FeedPost[];
   connectedUserIds: string[];
@@ -42,11 +50,16 @@ const HERO_SPOTLIGHT_SLOT = {
   subtitle:
     "Watch how creators, builders, and opportunities connect on SALIYO AI.",
   videoSrc: "/videos/how-it-works.mp4",
-  guestCtaLabel: "Create account",
-  guestCtaHref: "/register",
   memberCtaLabel: "Manage profile",
   memberCtaHref: "/profile",
 };
+
+const MOBILE_PIPELINE_TOPICS = [
+  { tag: "#BuildInPublic", category: "Engineering & Product" },
+  { tag: "#MotionDesign", category: "Creative Media" },
+  { tag: "#PortfolioWeek", category: "Design & Visual Arts" },
+  { tag: "#AfricanInnovation", category: "Across the Pipeline" },
+];
 
 export function HomeFeed({
   initialPosts,
@@ -58,9 +71,47 @@ export function HomeFeed({
   const [posts, setPosts] = useState<FeedPost[]>(initialPosts);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [feedError, setFeedError] = useState<string | null>(initialError);
+  const [foundingStatus, setFoundingStatus] = useState<FoundingStatus | null>(
+    null,
+  );
 
   const [spotlightMuted, setSpotlightMuted] = useState(true);
   const spotlightVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    if (user) return;
+    let active = true;
+
+    async function loadFoundingStatus() {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase.rpc("get_founding_50_status");
+        if (!active || error || !data) return;
+
+        const row = Array.isArray(data) ? data[0] : data;
+        if (
+          row &&
+          typeof row.total_spots === "number" &&
+          typeof row.claimed_spots === "number" &&
+          typeof row.remaining_spots === "number"
+        ) {
+          setFoundingStatus({
+            totalSpots: row.total_spots,
+            claimedSpots: row.claimed_spots,
+            remainingSpots: row.remaining_spots,
+          });
+        }
+      } catch {
+        // Keep guest view stable if counter fails to load
+      }
+    }
+
+    void loadFoundingStatus();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   function handleToggleSpotlightMute() {
     const video = spotlightVideoRef.current;
@@ -73,6 +124,21 @@ export function HomeFeed({
       }
     }
   }
+
+  const hasOpenFoundingSpots =
+    foundingStatus === null || foundingStatus.remainingSpots > 0;
+
+  const foundingProgressPercent = foundingStatus
+    ? Math.min(
+        100,
+        Math.max(
+          4,
+          Math.round(
+            (foundingStatus.claimedSpots / foundingStatus.totalSpots) * 100,
+          ),
+        ),
+      )
+    : 4;
 
   const connectedSet = new Set(connectedUserIds);
 
@@ -175,8 +241,8 @@ export function HomeFeed({
             <p>{HERO_SPOTLIGHT_SLOT.subtitle}</p>
           </div>
 
-          <div className="hero-spotlight-actions">
-            {user ? (
+          {user ? (
+            <div className="hero-spotlight-actions">
               <Link
                 className="btn btn-primary"
                 href={HERO_SPOTLIGHT_SLOT.memberCtaHref}
@@ -184,146 +250,229 @@ export function HomeFeed({
                 {HERO_SPOTLIGHT_SLOT.memberCtaLabel}
                 <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
-            ) : (
-              <Link
-                className="btn btn-primary"
-                href={HERO_SPOTLIGHT_SLOT.guestCtaHref}
-              >
-                {HERO_SPOTLIGHT_SLOT.guestCtaLabel}
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            )}
-          </div>
+            </div>
+          ) : null}
         </div>
+
+        {!user ? (
+          <div className="hero-spotlight-lock-strip">
+            <div className="hero-spotlight-lock-icon" aria-hidden="true">
+              <Lock size={16} />
+            </div>
+            <div className="hero-spotlight-lock-copy">
+              <h2>Join to view the live SALIYO feed</h2>
+              <p>
+                Posts, reactions, and community conversations are protected for
+                authenticated members. Create an account to see what builders
+                and creatives are sharing.
+              </p>
+            </div>
+          </div>
+        ) : null}
       </section>
 
-      <section className="feed-section" aria-label="Community feed">
-        {!user ? (
-          <div className="feed-state-card">
-            <div className="feed-state-icon" aria-hidden="true">
-              <Lock size={20} />
+      {!user ? (
+        <div className="mobile-guest-stack">
+          <section
+            className="mobile-founding-card"
+            aria-label="Founding 50 Launch Reward"
+          >
+            <div className="mobile-founding-top">
+              <span className="mobile-founding-pill">
+                <Sparkles size={11} aria-hidden="true" />
+                Founding 50 Reward
+              </span>
+
+              <span className="mobile-founding-spots">
+                {foundingStatus ? (
+                  hasOpenFoundingSpots ? (
+                    <>
+                      <span className="live-dot" aria-hidden="true" />
+                      <strong>{foundingStatus.remainingSpots}</strong> of{" "}
+                      {foundingStatus.totalSpots} left
+                    </>
+                  ) : (
+                    "All 50 spots claimed"
+                  )
+                ) : (
+                  <>
+                    <span className="live-dot" aria-hidden="true" />
+                    Limited early access
+                  </>
+                )}
+              </span>
             </div>
-            <h3>Join to view the live SALIYO feed</h3>
+
+            <h3>
+              {hasOpenFoundingSpots
+                ? "Claim free launch tokens as a Founding 50 member"
+                : "Join the SALIYO Talent Pipeline"}
+            </h3>
             <p>
-              Posts, reactions, and community conversations are protected for
-              authenticated members. Create an account to see what builders and
-              creatives are sharing.
+              {hasOpenFoundingSpots
+                ? "The first 50 sign-ups automatically receive a unique early-access code in Notifications and on their profile."
+                : "Create your profile, connect with builders and creatives, and explore verified opportunities."}
             </p>
-            <div className="feed-state-actions">
+
+            <div className="mobile-founding-meter" aria-hidden="true">
+              <span style={{ width: `${foundingProgressPercent}%` }} />
+            </div>
+
+            <div className="mobile-founding-actions">
               <Link href="/register" className="btn btn-primary">
-                Create account
+                {hasOpenFoundingSpots ? "Claim free tokens" : "Create account"}
                 <ArrowUpRight size={14} aria-hidden="true" />
               </Link>
+              <Link href="/login" className="btn btn-subtle">
+                <LogIn size={14} aria-hidden="true" />
+                Sign in
+              </Link>
             </div>
+
+            <div className="tablet-founding-link">
+              <Link href="/register" className="link-button">
+                {hasOpenFoundingSpots ? "Claim your spot ↗" : "Create account ↗"}
+              </Link>
+            </div>
+          </section>
+
+          <section
+            className="mobile-topics-card"
+            aria-label="Pipeline Topics"
+          >
+            <div className="mobile-topics-head">
+              <div className="mobile-topics-title">
+                <Compass size={14} aria-hidden="true" />
+                <h3>Pipeline Topics</h3>
+              </div>
+              <Link href="/explore" className="link-button">
+                Explore all
+              </Link>
+            </div>
+
+            <div className="mobile-topics-strip">
+              {MOBILE_PIPELINE_TOPICS.map((topic) => (
+                <Link
+                  key={topic.tag}
+                  href="/explore"
+                  className="mobile-topic-chip"
+                >
+                  <strong>{topic.tag}</strong>
+                  <span>{topic.category}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
+      ) : null}
+
+      {user ? (
+        <section className="feed-section" aria-label="Community feed">
+          <div className="feed-tabs-row">
+            <div className="feed-tabs" role="tablist" aria-label="Feed filter">
+              {(["For You", "Following", "The Pool"] as FeedTab[]).map(
+                (tab) => (
+                  <button
+                    className={`feed-tab ${activeTab === tab ? "active" : ""}`}
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    role="tab"
+                    aria-selected={activeTab === tab}
+                    type="button"
+                  >
+                    {tab}
+                  </button>
+                ),
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="feed-refresh-btn"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              aria-label="Refresh feed"
+            >
+              <RefreshCw
+                size={13}
+                className={isRefreshing ? "feed-spin" : undefined}
+                aria-hidden="true"
+              />
+              Refresh
+            </button>
           </div>
-        ) : (
-          <>
-            <div className="feed-tabs-row">
-              <div className="feed-tabs" role="tablist" aria-label="Feed filter">
-                {(["For You", "Following", "The Pool"] as FeedTab[]).map(
-                  (tab) => (
-                    <button
-                      className={`feed-tab ${activeTab === tab ? "active" : ""}`}
-                      key={tab}
-                      onClick={() => setActiveTab(tab)}
-                      role="tab"
-                      aria-selected={activeTab === tab}
-                      type="button"
-                    >
-                      {tab}
-                    </button>
-                  ),
+
+          <PostComposer
+            onPostCreated={(newPost) => {
+              setPosts((current) => [newPost, ...current]);
+            }}
+          />
+
+          {feedError ? (
+            <div className="feed-alert error" role="alert">
+              <AlertCircle size={15} aria-hidden="true" />
+              <span>{feedError}</span>
+            </div>
+          ) : null}
+
+          {visiblePosts.length === 0 ? (
+            <div className="feed-state-card">
+              <div className="feed-state-icon" aria-hidden="true">
+                {activeTab === "Following" ? (
+                  <Users size={20} />
+                ) : (
+                  <Sparkles size={20} />
                 )}
               </div>
-
-              <button
-                type="button"
-                className="feed-refresh-btn"
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                aria-label="Refresh feed"
-              >
-                <RefreshCw
-                  size={13}
-                  className={isRefreshing ? "feed-spin" : undefined}
-                  aria-hidden="true"
-                />
-                Refresh
-              </button>
-            </div>
-
-            <PostComposer
-              onPostCreated={(newPost) => {
-                setPosts((current) => [newPost, ...current]);
-              }}
-            />
-
-            {feedError ? (
-              <div className="feed-alert error" role="alert">
-                <AlertCircle size={15} aria-hidden="true" />
-                <span>{feedError}</span>
-              </div>
-            ) : null}
-
-            {visiblePosts.length === 0 ? (
-              <div className="feed-state-card">
-                <div className="feed-state-icon" aria-hidden="true">
-                  {activeTab === "Following" ? (
-                    <Users size={20} />
-                  ) : (
-                    <Sparkles size={20} />
-                  )}
+              <h3>
+                {activeTab === "Following"
+                  ? "No posts from your connections yet"
+                  : "The pipeline feed is ready for the first post"}
+              </h3>
+              <p>
+                {activeTab === "Following"
+                  ? "Once you connect with other members, their posts will appear here alongside yours."
+                  : "Share what you are building, designing, or learning right above to kick off the live feed."}
+              </p>
+              {activeTab === "Following" ? (
+                <div className="feed-state-actions">
+                  <Link href="/connections" className="btn btn-primary">
+                    Explore connections
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-subtle"
+                    onClick={() => setActiveTab("For You")}
+                  >
+                    View all posts
+                  </button>
                 </div>
-                <h3>
-                  {activeTab === "Following"
-                    ? "No posts from your connections yet"
-                    : "The pipeline feed is ready for the first post"}
-                </h3>
-                <p>
-                  {activeTab === "Following"
-                    ? "Once you connect with other members, their posts will appear here alongside yours."
-                    : "Share what you are building, designing, or learning right above to kick off the live feed."}
-                </p>
-                {activeTab === "Following" ? (
-                  <div className="feed-state-actions">
-                    <Link href="/connections" className="btn btn-primary">
-                      Explore connections
-                    </Link>
-                    <button
-                      type="button"
-                      className="btn btn-subtle"
-                      onClick={() => setActiveTab("For You")}
-                    >
-                      View all posts
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <div className="post-list">
-                {visiblePosts.map((post) => (
-                  <PostCard
-                    key={post.id}
-                    post={post}
-                    onPostUpdated={(updated) => {
-                      setPosts((current) =>
-                        current.map((item) =>
-                          item.id === updated.id ? updated : item,
-                        ),
-                      );
-                    }}
-                    onPostDeleted={(deletedId) => {
-                      setPosts((current) =>
-                        current.filter((item) => item.id !== deletedId),
-                      );
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </section>
+              ) : null}
+            </div>
+          ) : (
+            <div className="post-list">
+              {visiblePosts.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  onPostUpdated={(updated) => {
+                    setPosts((current) =>
+                      current.map((item) =>
+                        item.id === updated.id ? updated : item,
+                      ),
+                    );
+                  }}
+                  onPostDeleted={(deletedId) => {
+                    setPosts((current) =>
+                      current.filter((item) => item.id !== deletedId),
+                    );
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

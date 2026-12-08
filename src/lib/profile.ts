@@ -16,6 +16,9 @@ export type ProfileRecord = {
   verified_at?: string | null;
   verified_until?: string | null;
   subscription_status?: SubscriptionStatus | null;
+  is_founding_member?: boolean | null;
+  founding_rank?: number | null;
+  early_access_code?: string | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -28,6 +31,9 @@ type ProfileLike = {
   skills?: string[] | null;
   is_verified?: boolean | null;
   verified_until?: string | null;
+  is_founding_member?: boolean | null;
+  founding_rank?: number | null;
+  early_access_code?: string | null;
 };
 
 export const SUGGESTED_SKILLS = [

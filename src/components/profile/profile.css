@@ -101,6 +101,121 @@
   flex: 0 0 auto;
 }
 
+/* Founding 50 profile badge & private token card */
+.founding-profile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #171a0e;
+  background: var(--lime);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.founding-member-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  background: linear-gradient(
+    135deg,
+    rgba(28, 22, 52, 0.96) 0%,
+    rgba(16, 16, 30, 0.98) 100%
+  );
+  border: 1px solid rgba(184, 245, 47, 0.3);
+  border-radius: 20px;
+}
+
+.founding-member-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.founding-member-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  color: var(--lime);
+  background: rgba(184, 245, 47, 0.11);
+  border: 1px solid rgba(184, 245, 47, 0.28);
+  border-radius: 13px;
+}
+
+.founding-member-copy {
+  min-width: 0;
+}
+
+.founding-member-eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--lime);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.founding-member-copy h2 {
+  margin: 0 0 4px;
+  font: 700 16px/1.2 "Space Grotesk", sans-serif;
+  color: var(--text);
+}
+
+.founding-member-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.founding-code-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px 9px 13px;
+  border-radius: 14px;
+  background: rgba(8, 8, 18, 0.62);
+  border: 1px dashed rgba(184, 245, 47, 0.38);
+}
+
+.founding-code-value {
+  display: grid;
+  gap: 2px;
+}
+
+.founding-code-value span {
+  color: var(--dim);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.founding-code-value code {
+  color: var(--lime);
+  font: 700 15px/1.1 "Space Grotesk", monospace;
+  letter-spacing: 0.8px;
+}
+
+.founding-copy-btn {
+  min-height: 34px;
+  padding: 7px 11px;
+  font-size: 11px;
+}
+
 /* Profile page layout */
 .profile-page {
   display: grid;
@@ -826,8 +941,14 @@
 
   .onboarding-card,
   .profile-section-card,
-  .verify-card {
+  .verify-card,
+  .founding-member-card {
     padding: 18px;
+  }
+
+  .founding-code-box {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .profile-avatar-row {

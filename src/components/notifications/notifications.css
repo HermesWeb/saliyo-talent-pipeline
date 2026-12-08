@@ -1,0 +1,255 @@
+.notif-page,
+.notif-page * {
+  box-sizing: border-box;
+}
+
+.notif-page {
+  display: grid;
+  gap: 16px;
+  animation: rise 0.32s ease both;
+}
+
+.notif-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.notif-header-copy {
+  min-width: 0;
+}
+
+.notif-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--lime);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.55px;
+  text-transform: uppercase;
+}
+
+.notif-header h1 {
+  margin: 0;
+  font: 600 clamp(26px, 3vw, 33px) / 1.12 "Space Grotesk", sans-serif;
+  letter-spacing: -0.9px;
+}
+
+.notif-header p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.notif-list {
+  display: grid;
+  gap: 12px;
+}
+
+.notif-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  background: linear-gradient(145deg, rgba(20, 20, 35, 0.96), rgba(14, 14, 26, 0.98));
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.notif-card.unread {
+  border-color: rgba(184, 245, 47, 0.32);
+  background: linear-gradient(145deg, rgba(25, 22, 46, 0.96), rgba(15, 15, 29, 0.98));
+}
+
+.notif-card.founding {
+  border-color: rgba(184, 245, 47, 0.35);
+}
+
+.notif-icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: #c9b6ff;
+  background: rgba(139, 92, 246, 0.15);
+  border: 1px solid rgba(169, 145, 247, 0.25);
+}
+
+.notif-card.founding .notif-icon {
+  color: var(--lime);
+  background: rgba(184, 245, 47, 0.12);
+  border-color: rgba(184, 245, 47, 0.3);
+}
+
+.notif-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.notif-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.notif-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notif-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #171a0e;
+  background: var(--lime);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.notif-unread-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lime);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.notif-time {
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.notif-body h2 {
+  margin: 0;
+  font: 700 16px / 1.25 "Space Grotesk", sans-serif;
+  color: var(--text);
+}
+
+.notif-body p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.notif-code-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: rgba(8, 8, 18, 0.62);
+  border: 1px dashed rgba(184, 245, 47, 0.38);
+}
+
+.notif-code-label {
+  display: grid;
+  gap: 2px;
+}
+
+.notif-code-label span {
+  color: var(--dim);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+}
+
+.notif-code-label code {
+  color: var(--lime);
+  font: 700 16px / 1.15 "Space Grotesk", monospace;
+  letter-spacing: 0.9px;
+}
+
+.notif-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.notif-empty-card {
+  padding: 36px 22px;
+  text-align: center;
+  background: linear-gradient(145deg, rgba(20, 20, 35, 0.96), rgba(14, 14, 26, 0.98));
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.notif-empty-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--lime);
+  background: rgba(184, 245, 47, 0.1);
+  border: 1px solid rgba(184, 245, 47, 0.24);
+  border-radius: 15px;
+}
+
+.notif-empty-card h2 {
+  margin: 2px 0 0;
+  font: 600 18px / 1.25 "Space Grotesk", sans-serif;
+}
+
+.notif-empty-card p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.notif-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+@media (max-width: 600px) {
+  .notif-card {
+    padding: 15px;
+    gap: 11px;
+  }
+
+  .notif-code-strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .notif-code-strip .btn {
+    width: 100%;
+  }
+}

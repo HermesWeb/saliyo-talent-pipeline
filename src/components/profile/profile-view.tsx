@@ -9,6 +9,8 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Copy,
+  Gift,
   Image as ImageIcon,
   Loader2,
   MessageCircle,
@@ -124,6 +126,7 @@ export function ProfileView({
   const [isEditing, setIsEditing] = useState(false);
   const [showVerifyPanel, setShowVerifyPanel] = useState(false);
   const [isStartingCheckout, setIsStartingCheckout] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const [followerCount, setFollowerCount] = useState(initialFollowerCount);
   const [connectionCount, setConnectionCount] = useState(initialConnectionCount);
@@ -142,6 +145,10 @@ export function ProfileView({
   const verified = isProfileVerified(profile);
   const strength = calculateProfileStrength(profile);
   const initials = getInitials(profile.display_name);
+  const isFoundingMember = Boolean(profile.is_founding_member);
+  const foundingRankLabel = profile.founding_rank
+    ? `#${String(profile.founding_rank).padStart(2, "0")}`
+    : null;
 
   const joinedLabel = profile.created_at
     ? new Date(profile.created_at).toLocaleDateString("en-US", {
@@ -158,6 +165,17 @@ export function ProfileView({
     profile.id,
     connection ? [connection] : [],
   );
+
+  async function handleCopyFoundingCode() {
+    if (!profile.early_access_code) return;
+    try {
+      await navigator.clipboard.writeText(profile.early_access_code);
+      setCopiedCode(true);
+      window.setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      setErrorMessage("Could not copy code automatically. You can select and copy it manually.");
+    }
+  }
 
   function handlePostUpdated(updated: FeedPost) {
     setPosts((current) =>
@@ -558,6 +576,12 @@ export function ProfileView({
           <div className="profile-name-row">
             <h1>{profile.display_name}</h1>
             {verified ? <VerifiedBadge size={20} /> : null}
+            {isFoundingMember ? (
+              <span className="founding-profile-badge">
+                <Sparkles size={11} aria-hidden="true" />
+                Founding 50{foundingRankLabel ? ` · ${foundingRankLabel}` : ""}
+              </span>
+            ) : null}
           </div>
 
           <div className="profile-handle-row">
@@ -629,6 +653,56 @@ export function ProfileView({
           ) : null}
         </div>
       </section>
+
+      {isOwnProfile && isFoundingMember && profile.early_access_code ? (
+        <section
+          className="founding-member-card"
+          aria-label="Founding 50 Launch Token Reward"
+        >
+          <div className="founding-member-left">
+            <div className="founding-member-icon" aria-hidden="true">
+              <Gift size={18} />
+            </div>
+            <div className="founding-member-copy">
+              <div className="founding-member-eyebrow">
+                <span>FOUNDING 50 REWARD</span>
+                {foundingRankLabel ? (
+                  <span>· SPOT {foundingRankLabel} OF 50</span>
+                ) : null}
+              </div>
+              <h2>Your free launch tokens are reserved</h2>
+              <p>
+                Only you can see this code. Keep it handy — your Founding 50
+                token drop will be credited automatically when tokens launch.
+              </p>
+            </div>
+          </div>
+
+          <div className="founding-code-box">
+            <div className="founding-code-value">
+              <span>Early-access code</span>
+              <code>{profile.early_access_code}</code>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary founding-copy-btn"
+              onClick={handleCopyFoundingCode}
+            >
+              {copiedCode ? (
+                <>
+                  <Check size={13} aria-hidden="true" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy size={13} aria-hidden="true" />
+                  Copy code
+                </>
+              )}
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {isOwnProfile && showVerifyPanel && !verified ? (
         <section className="verify-card" aria-label="SALIYO Verification">
@@ -721,7 +795,7 @@ export function ProfileView({
             mode="edit"
             onCancel={() => setIsEditing(false)}
             onSaved={(updated) => {
-              setProfile(updated);
+              setProfile((current) => ({ ...current, ...updated }));
               setPosts((current) =>
                 current.map((item) =>
                   item.author_id === updated.id

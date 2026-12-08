@@ -30,7 +30,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
     supabase
       .from("profiles")
       .select(
-        "id, username, display_name, bio, avatar_url, skills, is_verified, verified_at, verified_until, subscription_status, created_at, updated_at",
+        "id, username, display_name, bio, avatar_url, skills, is_verified, verified_at, verified_until, subscription_status, is_founding_member, founding_rank, early_access_code, created_at, updated_at",
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -61,6 +61,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
     avatar_url: null,
     skills: [],
     is_verified: false,
+    is_founding_member: false,
+    founding_rank: null,
+    early_access_code: null,
   };
 
   const authorSummary = {
