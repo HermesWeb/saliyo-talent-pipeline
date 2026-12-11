@@ -7,7 +7,7 @@ export default function OpportunitiesPage() {
       eyebrow="Your next move"
       title="Opportunities"
       description="Discover projects, roles and experiences that can move your work forward."
-      notice="No live listings are being shown yet. Verified opportunities, application workflows and saved listings will be connected to the platform database."
+      notice="Verified gigs, collaborations, and partner roles are rolling out soon. Complete your profile and showcase your work in the feed so you are ready when applications open."
       cards={[
         { eyebrow: "PROJECTS", title: "Creative briefs", description: "Short-term assignments where creators can demonstrate their capabilities.", icon: Rocket, tone: "pink" },
         { eyebrow: "CAREER", title: "Roles & internships", description: "Explore professional opportunities, placements and early-career pathways.", icon: BriefcaseBusiness, tone: "violet" },

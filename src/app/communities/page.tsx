@@ -7,7 +7,7 @@ export default function CommunitiesPage() {
       eyebrow="Find your people"
       title="Communities"
       description="Join a circle around your craft, your curiosity or the kind of future you want to build."
-      notice="Community membership, discussions and member activity will become available as the community backend is implemented."
+      notice="Niche communities are opening in our next rollout. While we shape the first spaces with our Founding 50, introduce yourself in the feed and connect with members in your field."
       cards={[
         { eyebrow: "CREATIVE INDUSTRIES", title: "Creative Media & Entertainment", description: "A home for filmmakers, editors, photographers, performers and creative producers.", icon: Palette, tone: "pink" },
         { eyebrow: "BUILDERS", title: "Technology & Product", description: "For developers, product thinkers, designers and people building digital solutions.", icon: Code2, tone: "cyan" },

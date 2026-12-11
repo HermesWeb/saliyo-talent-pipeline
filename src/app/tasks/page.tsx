@@ -7,7 +7,7 @@ export default function TasksPage() {
       eyebrow="Build your proof of work"
       title="Daily Tasks"
       description="Practical challenges designed to help you turn what you know into visible work."
-      notice="Task submissions, reviews, points and SALIYO Token rewards are not active yet. Rewards must be verified on the server before they can be credited."
+      notice="Daily Tasks and SALIYO Token rewards unlock with our upcoming token launch. Founding 50 members already have their launch drop reserved — view your early-access code in Profile or Settings."
       cards={[
         { eyebrow: "PORTFOLIO CHALLENGE", title: "Create a case study", description: "Choose one project, explain the problem, show your process and document the outcome.", icon: BookOpenCheck, tone: "violet" },
         { eyebrow: "CREATIVE CHALLENGE", title: "Make something original", description: "Create a short visual, written or audiovisual piece around a clear brief.", icon: Clapperboard, tone: "pink" },

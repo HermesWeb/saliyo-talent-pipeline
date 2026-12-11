@@ -23,6 +23,53 @@ type FoundingStatus = {
   remainingSpots: number;
 };
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_COOLDOWN_SECONDS = 60;
+
+function formatAuthError(rawMessage: string, fallback: string): string {
+  const msg = rawMessage.toLowerCase();
+
+  if (
+    msg.includes("rate limit") ||
+    msg.includes("too many requests") ||
+    msg.includes("over_email_send_rate_limit")
+  ) {
+    return "We are experiencing high sign-up traffic right now. Please wait a minute and try again.";
+  }
+
+  if (
+    msg.includes("only request this after") ||
+    msg.includes("security purposes")
+  ) {
+    return "Please wait a moment before requesting another verification email.";
+  }
+
+  if (
+    msg.includes("already registered") ||
+    msg.includes("already exists") ||
+    msg.includes("user_already_exists")
+  ) {
+    return "An account with this email already exists. Try signing in instead.";
+  }
+
+  if (
+    msg.includes("invalid email") ||
+    msg.includes("unable to validate email")
+  ) {
+    return "Please enter a valid email address.";
+  }
+
+  if (msg.includes("password")) {
+    return "Please choose a stronger password (at least 8 characters).";
+  }
+
+  if (msg.includes("failed to fetch") || msg.includes("network")) {
+    return "Connection issue. Please check your internet and try again.";
+  }
+
+  return fallback;
+}
+
 export default function RegisterPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
@@ -32,6 +79,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendNotice, setResendNotice] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
@@ -73,6 +121,16 @@ export default function RegisterPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+
+    const timer = window.setInterval(() => {
+      setResendCooldown((seconds) => (seconds <= 1 ? 0 : seconds - 1));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
   const hasOpenFoundingSpots =
     foundingStatus === null || foundingStatus.remainingSpots > 0;
 
@@ -101,7 +159,7 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!normalizedEmail) {
+    if (!EMAIL_PATTERN.test(normalizedEmail)) {
       setErrorMessage("Please enter a valid email address.");
       return;
     }
@@ -133,7 +191,12 @@ export default function RegisterPage() {
       });
 
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage(
+          formatAuthError(
+            error.message,
+            "We couldn't create your account right now. Please try again.",
+          ),
+        );
         return;
       }
 
@@ -157,6 +220,7 @@ export default function RegisterPage() {
       }
 
       setPendingEmail(normalizedEmail);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
     } catch {
       setErrorMessage(
         "Something went wrong while creating your account. Please try again.",
@@ -167,7 +231,7 @@ export default function RegisterPage() {
   }
 
   async function handleResendVerification() {
-    if (!pendingEmail) return;
+    if (!pendingEmail || isResending || resendCooldown > 0) return;
     setIsResending(true);
     setErrorMessage(null);
     setResendNotice(null);
@@ -183,11 +247,19 @@ export default function RegisterPage() {
       });
 
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage(
+          formatAuthError(
+            error.message,
+            "Could not resend the verification email right now. Please try again shortly.",
+          ),
+        );
         return;
       }
 
-      setResendNotice("A fresh verification email has been sent.");
+      setResendNotice(
+        "A fresh verification email has been sent. Check your inbox or spam folder.",
+      );
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
     } catch {
       setErrorMessage("Could not resend the verification email right now.");
     } finally {
@@ -284,7 +356,9 @@ export default function RegisterPage() {
           <h2>Check your inbox</h2>
           <p>
             We sent a verification link to <strong>{pendingEmail}</strong>. Open
-            the link to confirm your account and activate your session.
+            the link to confirm your account and activate your session. If you
+            don&apos;t see it within a minute, check your spam or promotions
+            folder.
           </p>
           {hasOpenFoundingSpots ? (
             <div className="founding-reserved-note">
@@ -300,7 +374,7 @@ export default function RegisterPage() {
               type="button"
               className="btn btn-subtle"
               onClick={handleResendVerification}
-              disabled={isResending}
+              disabled={isResending || resendCooldown > 0}
             >
               {isResending ? (
                 <>
@@ -311,6 +385,8 @@ export default function RegisterPage() {
                   />
                   Resending...
                 </>
+              ) : resendCooldown > 0 ? (
+                `Resend email in ${resendCooldown}s`
               ) : (
                 "Resend verification email"
               )}

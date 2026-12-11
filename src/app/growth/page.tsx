@@ -8,7 +8,7 @@ export default function GrowthPage() {
       title="Grow with intention"
       description="Small, deliberate steps that make your skills easier to see, trust and work with."
       primaryAction={{ label: "Start with a task", href: "/tasks" }}
-      notice="Personal progress tracking and recommendations will be personalised when your profile, activity and task history are connected."
+      notice="Personalized growth insights and milestone tracking are launching soon. Keep building your profile and sharing your progress in the feed in the meantime."
       cards={[
         { eyebrow: "PATHWAY 01", title: "Build a stronger portfolio", description: "Turn selected work into clear case studies that explain your thinking and contribution.", icon: BookOpen, tone: "violet" },
         { eyebrow: "PATHWAY 02", title: "Develop a skill", description: "Choose a capability, practise it through a focused deliverable and review the result.", icon: TrendingUp, tone: "lime" },

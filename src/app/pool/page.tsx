@@ -8,7 +8,7 @@ export default function PoolPage() {
       title="The Pool"
       description="A shared talent space where skill, consistency and contribution can be discovered."
       primaryAction={{ label: "Explore talent", href: "/explore" }}
-      notice="Talent rankings and activity scores will become live when member profiles and platform activity are connected."
+      notice="The Talent Pool opens as our Founding 50 cohort grows. Complete your profile, add your skills, and stay active in the feed to qualify for early placement."
       cards={[
         { eyebrow: "TALENT SHOWCASE", title: "Top performers", description: "Discover members whose work and contributions stand out across the Pipeline.", icon: Award, href: "/explore", actionLabel: "Browse talent", tone: "lime" },
         { eyebrow: "CREATIVE NICHE", title: "Design & visual arts", description: "Explore illustrators, designers, photographers and visual storytellers.", icon: Brush, href: "/explore", actionLabel: "Explore niche", tone: "pink" },
