@@ -79,6 +79,17 @@ export function HomeFeed({
   const spotlightVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
+    const video = spotlightVideoRef.current;
+    if (!video) return;
+
+    video.defaultMuted = true;
+    video.muted = true;
+    video.play().catch(() => {
+      // Autoplay may be deferred by strict device power-saving modes
+    });
+  }, []);
+
+  useEffect(() => {
     if (user) return;
     let active = true;
 
@@ -204,8 +215,10 @@ export function HomeFeed({
             muted={spotlightMuted}
             loop
             playsInline
-            controls
-            preload="metadata"
+            preload="auto"
+            disablePictureInPicture
+            onClick={handleToggleSpotlightMute}
+            style={{ cursor: "pointer" }}
           />
 
           <div className="hero-spotlight-overlay-top">
